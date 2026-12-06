@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIHAN AI Caption Studio</title>
+<style>
+:root{--bg:#0b0d12;--panel:#151923;--line:#293142;--yellow:#ffd400;--muted:#9ca6b8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f8fb;font:15px system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}
+header{padding:18px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b0d12ee;z-index:5}
+.brand{font-weight:900;letter-spacing:.6px;font-size:20px}.brand b{color:var(--yellow)}header small{display:block;color:var(--muted);margin-top:3px}
+main{max-width:960px;margin:auto;padding:16px;display:grid;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+h2{font-size:16px;margin:0 0 12px}.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.upload{display:block;border:1.5px dashed #596477;border-radius:12px;padding:18px;text-align:center;color:#dce2ec}
+input,textarea,select,button{font:inherit}input[type=file]{width:100%;margin-top:10px;color:var(--muted)}button{border:0;border-radius:10px;padding:12px 14px;font-weight:800;background:var(--yellow);color:#111;cursor:pointer}
+button.secondary{background:#283143;color:#fff;border:1px solid #3a4559}button:disabled{opacity:.45;cursor:not-allowed}
+video{width:100%;max-height:480px;background:#000;border-radius:12px;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;color:#cbd3df;font-size:13px;margin-bottom:6px}
+textarea,input[type=text],input[type=number],select{width:100%;background:#0d1119;border:1px solid #354055;border-radius:9px;color:#fff;padding:10px}
+textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.segment{border:1px solid #303b4f;border-radius:12px;padding:12px;margin-top:10px}.segment .grid{margin-bottom:8px}
+.preview{position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:120px;display:grid;place-items:center}
+.preview video{margin:0;display:block}.caption{position:absolute;bottom:12%;left:5%;right:5%;text-align:center;font-weight:1000;font-size:clamp(20px,5vw,40px);line-height:1.15;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;overflow-wrap:anywhere}
+.caption .pop{color:#ffe000}.caption .green{color:#8cff00}
+.status{color:#b8c2d2;font-size:12px;margin-top:8px}.warning{color:#ffd66b}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1;min-width:140px}
+@media(max-width:560px){main{padding:10px}.grid{grid-template-columns:1fr}.panel{padding:12px}.brand{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="brand">RIHAN <b>AI</b> CAPTION STUDIO</div><small>Hindi + Hinglish • Bold Shorts Captions</small></header>
+<main>
+<section class="panel">
+<h2>1. अपना वीडियो चुनें</h2>
+<label class="upload">⬆️ वीडियो अपलोड करें<input id="file" type="file" accept="video/*"></label>
+<video id="video" controls playsinline hidden></video>
+<div id="fileInfo" class="status">MP4 / MOV चुनें। वीडियो आपके ब्राउज़र में ही खुलता है।</div>
+</section>
+<section class="panel">
+<h2>2. AI Auto Caption (Hindi + Hinglish)</h2>
+<p class="hint">AI मॉडल पहली बार इंटरनेट से डाउनलोड होगा। मॉडल डाउनलोड और transcription में फोन की क्षमता तथा वीडियो की लंबाई के अनुसार समय लग सकता है।</p>
+<div class="actions"><button id="ai">✨ AI से कैप्शन बनाओ</button><button class="secondary" id="clear">कैप्शन साफ़ करें</button></div>
+<div class="status" id="aiStatus">वीडियो चुनने के बाद AI Auto Caption दबाएँ।</div>
+</section>
+<section class="panel">
+<h2>3. कैप्शन जोड़ें और टाइमिंग सेट करें</h2>
+<p class="hint">AI द्वारा बने कैप्शन नीचे दिखेंगे। आप टेक्स्ट और टाइमिंग खुद भी सुधार सकते हैं। Hindi transcription मॉडल इंटरनेट से लोड होता है। Hinglish के शब्दों की spelling कभी-कभी हाथ से ठीक करनी पड़ सकती है।</p>
+<div class="actions"><button id="add">＋ नया कैप्शन</button><button class="secondary" id="sample">डेमो कैप्शन डालें</button></div>
+<div id="segments"></div>
+</section>
+<section class="panel">
+<h2>4. कैप्शन स्टाइल</h2>
+<div class="grid">
+<div><label>टेक्स्ट रंग</label><select id="color"><option value="yellow">पीला + सफेद</option><option value="green">हरा + सफेद</option><option value="white">सफेद + पीला</option></select></div>
+<div><label>फॉन्ट साइज</label><select id="size"><option value="30">मध्यम</option><option value="38" selected>बड़ा</option><option value="46">बहुत बड़ा</option></select></div>
+<div><label>वीडियो अनुपात</label><select id="ratio"><option value="original">Original</option><option value="9:16">9:16 Shorts / Reels</option><option value="16:9">16:9 YouTube</option></select></div>
+<div><label>कैप्शन पोजीशन</label><select id="position"><option value="bottom">नीचे</option><option value="middle">बीच में</option></select></div>
+</div>
+</section>
+<section class="panel">
+<h2>5. Preview और Export</h2>
+<div class="preview" id="preview"><div class="hint">वीडियो अपलोड करने के बाद Preview दिखेगा</div></div>
+<div class="status" id="status">Export शुरू करने से पहले वीडियो चुनें और कैप्शन की टाइमिंग जाँचें।</div>
+<div class="actions" style="margin-top:12px"><button id="export" disabled>⬇ MP4 वीडियो Export करें</button></div>
+<p class="hint warning">नोट: MP4 export ब्राउज़र के MediaRecorder सपोर्ट पर निर्भर है। कुछ मोबाइल ब्राउज़र WebM export कर सकते हैं। बिना watermark; कोई watermark नहीं जोड़ा जाता।</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), video=$('video'), segments=$('segments');
+let items=[],url=null,raf=null;
+function addItem(start=0,end=3,text='यहाँ अपना कैप्शन लिखें'){
+ const id=Date.now()+Math.random();items.push({id,start,end,text});renderSegments();
+}
+function renderSegments(){
+ segments.innerHTML='';
+ items.forEach((it,i)=>{
+  const d=document.createElement('div');d.className='segment';
+  d.innerHTML=`<div class="grid"><div><label>शुरू (सेकंड)</label><input type="number" min="0" step=".1" data-k="start" value="${it.start}"></div><div><label>खत्म (सेकंड)</label><input type="number" min="0" step=".1" data-k="end" value="${it.end}"></div></div><label>कैप्शन टेक्स्ट</label><textarea data-k="text"></textarea><div class="row"><button class="secondary" data-action="jump">इस समय पर जाएँ</button><button class="secondary" data-action="delete">हटाएँ</button></div>`;
+  d.querySelector('textarea').value=it.text;
+  d.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{it[el.dataset.k]=el.dataset.k==='text'?el.value:Number(el.value);drawPreview()}));
+  d.querySelector('[data-action=jump]').onclick=()=>{if(video.src)video.currentTime=it.start;video.play().catch(()=>{});};
+  d.querySelector('[data-action=delete]').onclick=()=>{items=items.filter(x=>x.id!==it.id);renderSegments()};
+  segments.appendChild(d);
+ });
+ drawPreview();
+}
+function activeItem(t){return items.find(x=>t>=Number(x.start)&&t<Number(x.end))}
+function drawPreview(){
+ const p=$('preview');p.innerHTML='';
+ if(!video.src){p.innerHTML='<div class="hint">वीडियो अपलोड करने के बाद Preview दिखेगा</div>';return}
+ const clone=document.createElement('video');clone.src=video.src;clone.muted=true;clone.playsInline=true;clone.controls=true;clone.style.width='100%';clone.style.maxHeight='420px';
+ const cap=document.createElement('div');cap.className='caption';cap.id='livecap';
+ p.append(clone,cap);
+ clone.addEventListener('timeupdate',()=>{const x=activeItem(clone.currentTime);cap.textContent=x?x.text:'';cap.style.bottom=$('position').value==='middle'?'43%':'12%';cap.style.fontSize=$('size').value+'px';cap.style.color=$('color').value==='green'?'#8cff00':'#fff'});
+ clone.addEventListener('play',()=>{const sync=()=>{if(!clone.paused){cap.textContent=(activeItem(clone.currentTime)||{}).text||'';raf=requestAnimationFrame(sync)}};sync()});
+}
+$('file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;video.hidden=false;video.load();$('fileInfo').textContent=f.name+' • '+(f.size/1048576).toFixed(1)+' MB';$('export').disabled=false;drawPreview();
+});
+$('add').onclick=()=>addItem(video.currentTime||0,(video.currentTime||0)+3);
+$('sample').onclick=()=>{items=[];addItem(0,2.5,'आज हम कुछ कमाल करने वाले हैं!');addItem(2.5,5,'देखो ये कितना शानदार है!')};
+['color','size','position','ratio'].forEach(id=>$(id).addEventListener('change',drawPreview));
+video.addEventListener('loadedmetadata',()=>{if(!items.length)addItem(0,Math.min(3,video.duration||3),'अपना कैप्शन यहाँ लिखें')});
+async function exportVideo(){
+ if(!video.src)return;
+ const btn=$('export');btn.disabled=true;$('status').textContent='वीडियो तैयार हो रहा है… इस टैब को खुला रखें।';
+ try{
+  const v=document.createElement('video');v.src=video.src;v.muted=true;v.playsInline=true;v.preload='auto';await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej});
+  const ratio=$('ratio').value;let w=v.videoWidth,h=v.videoHeight;
+  if(ratio==='9:16'){w=720;h=1280}else if(ratio==='16:9'){w=1280;h=720}
+  const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');
+  const stream=c.captureStream(30);
+  const sourceStream = v.captureStream ? v.captureStream() : (v.mozCaptureStream ? v.mozCaptureStream() : null);
+  if(sourceStream) sourceStream.getAudioTracks().forEach(track=>stream.addTrack(track));
+  let mime=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const done=new Promise(resolve=>rec.onstop=resolve);rec.start();
+  const draw=()=>{
+   if(v.ended||v.paused)return;
+   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+   const scale=Math.max(w/v.videoWidth,h/v.videoHeight),dw=v.videoWidth*scale,dh=v.videoHeight*scale;
+   ctx.drawImage(v,(w-dw)/2,(h-dh)/2,dw,dh);
+   const item=activeItem(v.currentTime);
+   if(item&&item.text){
+    const fs=Math.max(28,Math.min(68,w*.075));ctx.font=`900 ${fs}px system-ui, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const lines=wrapText(ctx,item.text,w*.88);let y=$('position').value==='middle'?h*.52:h*.82;
+    lines.forEach((line,i)=>{ctx.lineWidth=Math.max(5,fs*.16);ctx.strokeStyle='#000';ctx.lineJoin='round';ctx.strokeText(line,w/2,y+(i-(lines.length-1)/2)*(fs*1.2));ctx.fillStyle=$('color').value==='green'?'#8cff00':'#ffe000';ctx.fillText(line,w/2,y+(i-(lines.length-1)/2)*(fs*1.2))});
+   }
+   requestAnimationFrame(draw);
+  };
+  function wrapText(ctx,text,max){let words=text.split(/\s+/),lines=[],line='';for(const word of words){let test=line?line+' '+word:word;if(ctx.measureText(test).width>max&&line){lines.push(line);line=word}else line=test}if(line)lines.push(line);return lines.slice(0,3)}
+  v.currentTime=0;await v.play();draw();
+  v.onended=()=>rec.stop();await done;
+  const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'});const a=document.createElement('a');const out=URL.createObjectURL(blob);a.href=out;a.download='rihan-caption-video.'+(blob.type.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);
+  $('status').textContent='Export पूरा! डाउनलोड फाइल का फॉर्मेट: '+blob.type;
+ }catch(err){$('status').textContent='Export नहीं हो पाया: '+err.message+'. दूसरे ब्राउज़र में कोशिश करें।'}
+ btn.disabled=false;
+}
+
+$('clear').onclick=()=>{items=[];renderSegments();$('aiStatus').textContent='कैप्शन साफ़ कर दिए गए।'};
+$('ai').onclick=async()=>{
+ if(!video.src){$('aiStatus').textContent='पहले वीडियो अपलोड करें।';return}
+ const btn=$('ai');btn.disabled=true;
+ try{
+  $('aiStatus').textContent='AI मॉडल लोड हो रहा है… पहली बार डाउनलोड में समय लग सकता है।';
+  if(!window.__rihanAsr) window.__rihanAsr=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny');
+  $('aiStatus').textContent='वीडियो की आवाज़ रिकॉर्ड हो रही है… कृपया टैब खुला रखें।';
+  const capture=document.createElement('video');capture.src=video.src;capture.crossOrigin='anonymous';capture.muted=false;capture.playsInline=true;
+  await new Promise((resolve,reject)=>{capture.onloadedmetadata=resolve;capture.onerror=reject});
+  if(!capture.captureStream && !capture.mozCaptureStream) throw new Error('इस ब्राउज़र में वीडियो ऑडियो कैप्चर सपोर्ट नहीं है। Chrome में खोलकर देखें।');
+  const stream=capture.captureStream?capture.captureStream():capture.mozCaptureStream();
+  const audioTracks=stream.getAudioTracks();
+  if(!audioTracks.length) throw new Error('वीडियो से ऑडियो ट्रैक नहीं मिला।');
+  const audioStream=new MediaStream(audioTracks);
+  const chunks=[];const recorder=new MediaRecorder(audioStream);
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const recorded=new Promise(resolve=>recorder.onstop=resolve);
+  recorder.start();capture.currentTime=0;await capture.play();
+  capture.onended=()=>recorder.stop();
+  const ticker=setInterval(()=>{$('aiStatus').textContent='आवाज़ रिकॉर्ड हो रही है: '+Math.floor(capture.currentTime)+' / '+Math.floor(capture.duration)+' सेकंड';},1000);
+  await recorded;clearInterval(ticker);
+  $('aiStatus').textContent='आवाज़ को पहचानकर कैप्शन बनाए जा रहे हैं…';
+  const audioBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+  const audioBuffer=await audioContextDecode(audioBlob);
+  const mono=toMono16k(audioBuffer);
+  const result=await window.__rihanAsr(mono,{language:'hindi',task:'transcribe',return_timestamps:true,chunk_length_s:25,stride_length_s:5});
+  const chunksOut=result.chunks||[];
+  if(!chunksOut.length && result.text) addItem(0,video.duration||5,result.text.trim());
+  else chunksOut.forEach(ch=>{const ts=ch.timestamp||[0,3];addItem(Math.max(0,ts[0]||0),Math.max((ts[1]||((ts[0]||0)+3)),(ts[0]||0)+.5),(ch.text||'').trim())});
+  $('aiStatus').textContent='AI कैप्शन तैयार! अब शब्द और टाइमिंग जाँचकर जरूरत हो तो एडिट करें।';
+ }catch(err){$('aiStatus').textContent='AI Caption नहीं बन पाए: '+err.message+'। यह फीचर इंटरनेट और समर्थित ब्राउज़र पर निर्भर है।'}
+ btn.disabled=false;
+};
+async function audioContextDecode(blob){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('AudioContext उपलब्ध नहीं है');
+ const ac=new AC();const buf=await blob.arrayBuffer();const decoded=await ac.decodeAudioData(buf);await ac.close();return decoded;
+}
+function toMono16k(buffer){
+ const rate=16000,channels=buffer.numberOfChannels,length=Math.floor(buffer.duration*rate),out=new Float32Array(length);
+ for(let c=0;c<channels;c++){const src=buffer.getChannelData(c);for(let i=0;i<length;i++){const pos=i*buffer.sampleRate/rate,lo=Math.floor(pos),hi=Math.min(lo+1,src.length-1),frac=pos-lo;out[i]+=(src[lo]*(1-frac)+src[hi]*frac)/channels}}
+ return out;
+}
+
+$('export').onclick=exportVideo;
+</script>
+</body></html>
